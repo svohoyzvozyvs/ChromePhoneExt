@@ -65,7 +65,16 @@ Android PC 版 Chrome（桌面扩展编译版）在手机上安装后，点击�
 
 产物输出路径：
 - `app/build/outputs/apk/debug/app-debug.apk`
-- `app/build/outputs/apk/release/app-release-unsigned.apk`
+- `app/build/outputs/apk/release/app-release-unsigned.apk`（配置签名环境变量后会输出已签名的 `app-release.apk`）
+
+### 自动发布 Release（GitHub Actions）
+
+仓库已配置 [.github/workflows/release.yml](.github/workflows/release.yml)。在 GitHub 仓库的 **Settings → Secrets and variables → Actions → Repository secrets** 中配置以下 4 个密钥后，推送 `v*` 标签（如 `git tag v1.0.0 && git push origin v1.0.0`）即可自动跑单元测试、编译签名并发布带 APK 与 `SHA256SUMS.txt` 的 Release：
+
+- `KEYSTORE_BASE64`：`.jks` 签名文件的 Base64 编码
+- `KEYSTORE_PASSWORD`：Keystore 密码
+- `KEY_ALIAS`：签名密钥别名
+- `KEY_PASSWORD`：密钥密码
 
 ---
 
