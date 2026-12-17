@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ChromePhoneExt</string>
+    <string name="xposed_description">Enables Chrome Tablet Toolbar &amp; Extensions menu on phones at 100% native DPI (libxposed API 102, autoHotReload).</string>
+    <string name="subtitle_version">v%1$s · libxposed API 102 · Approach A</string>
+    <string name="status_active">LSPosed Service Connected</string>
+    <string name="status_waiting">Waiting for LSPosed Service</string>
+    <string name="status_retracted">LSPosed Service Disconnected</string>
+    <string name="status_waiting_detail">Enable ChromePhoneExt in LSPosed Manager (API 102+) and add Chrome to scope.</string>
+    <string name="framework_detail">Framework: %1$s %2$s (%3$d) · API %4$d</string>
+    <string name="toggle_title">Enable Tablet Toolbar Mode (Approach A)</string>
+    <string name="toggle_summary">Returns min_screen_width_bucket >= 2 for Chrome without changing phone DPI or web zoom. Restart Chrome after toggling.</string>
+    <string name="pref_saved_toast">Saved via RemotePreferences. Restart Chrome to apply.</string>
+    <string name="service_unavailable_toast">LSPosed service is not connected.</string>
+    <string name="scope_title">Active Module Scope</string>
+    <string name="scope_unavailable">Connect to LSPosed service to inspect scope.</string>
+    <string name="scope_empty">No target packages in scope yet.</string>
+    <string name="scope_list_format">Granted packages:\n%1$s</string>
+    <string name="action_request_scope">Request Chrome Scope</string>
+    <string name="action_scope_ready">Chrome Scope Ready</string>
+    <string name="scope_already_granted">All installed Chrome channels are already in scope.</string>
+    <string name="scope_approved">Scope granted: %1$s</string>
+    <string name="scope_rejected">Scope request failed: %1$s</string>
+    <string name="hot_reload_title">Running Hooked Targets (Hot Reload)</string>
+    <string name="targets_none">No running Chrome process hooked right now.</string>
+    <string name="action_hot_reload">Hot Reload Running</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="how_it_works_title">How Approach A Works</string>
+    <string name="how_it_works_body">Android PC Chrome initializes its ExtensionsToolbarCoordinator only when ToolbarTablet is inflated (min_screen_width_bucket &gt;= 2). ChromePhoneExt dynamically locates that obfuscated resource ID via DeviceFormFactor and returns 2 on Resources.getInteger(), keeping native phone DPI and crisp web layout while fixing the extension menu crash.</string>
+</resources>

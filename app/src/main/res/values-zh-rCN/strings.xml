@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ChromePhoneExt</string>
+    <string name="xposed_description">以 100% 原生 DPI 为手机端 Android PC 版 Chrome 启用平板工具栏与扩展程序菜单（libxposed API 102，支持热重载）。</string>
+    <string name="subtitle_version">v%1$s · libxposed API 102 · 做法 A</string>
+    <string name="status_active">LSPosed 服务已连接</string>
+    <string name="status_waiting">等待 LSPosed 服务连接</string>
+    <string name="status_retracted">LSPosed 服务已断开</string>
+    <string name="status_waiting_detail">请在 LSPosed（API 102+）中启用 ChromePhoneExt 并勾选 Chrome 作用域。</string>
+    <string name="framework_detail">框架：%1$s %2$s (%3$d) · API %4$d</string>
+    <string name="toggle_title">启用平板工具栏模式（做法 A）</string>
+    <string name="toggle_summary">不修改手机 DPI 与网页缩放，仅使 Chrome 的 min_screen_width_bucket 返回 2，自动加载 ToolbarTablet 与扩展菜单。切换后重启 Chrome 生效。</string>
+    <string name="pref_saved_toast">已通过 RemotePreferences 保存，重启 Chrome 后生效</string>
+    <string name="service_unavailable_toast">LSPosed 服务未连接</string>
+    <string name="scope_title">模块作用域</string>
+    <string name="scope_unavailable">连接 LSPosed 服务后可查看当前作用域</string>
+    <string name="scope_empty">当前尚未勾选任何目标应用</string>
+    <string name="scope_list_format">已授权包名：\n%1$s</string>
+    <string name="action_request_scope">请求添加 Chrome 作用域</string>
+    <string name="action_scope_ready">Chrome 作用域已就绪</string>
+    <string name="scope_already_granted">已安装的 Chrome 均在作用域中</string>
+    <string name="scope_approved">已授权作用域：%1$s</string>
+    <string name="scope_rejected">作用域请求失败：%1$s</string>
+    <string name="hot_reload_title">运行中的目标进程（热重载）</string>
+    <string name="targets_none">当前没有运行中的已注入 Chrome 进程</string>
+    <string name="action_hot_reload">热重载运行中的进程</string>
+    <string name="action_refresh">刷新状态</string>
+    <string name="how_it_works_title">做法 A 原理说明</string>
+    <string name="how_it_works_body">Android PC 版 Chrome 仅在加载 ToolbarTablet（min_screen_width_bucket &gt;= 2）时初始化 ExtensionsToolbarCoordinator。本模块通过 DeviceFormFactor 动态探测该混淆资源 ID，在 Resources.getInteger() 返回 2，实现零 DPI 改动、100% 手机原生尺寸且彻底修复扩展菜单闪退。</string>
+</resources>
