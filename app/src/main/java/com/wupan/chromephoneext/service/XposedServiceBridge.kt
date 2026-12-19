@@ -124,6 +124,33 @@ object XposedServiceBridge {
         }.getOrDefault(false)
     }
 
+    fun isPhoneNativeToolbarEnabled(): Boolean {
+        val service = currentService ?: return ModuleConfig.DEFAULT_PHONE_NATIVE_TOOLBAR
+        return runCatching {
+            service.getRemotePreferences(ModuleConfig.REMOTE_PREFS_GROUP)
+                .getBoolean(
+                    ModuleConfig.KEY_PHONE_NATIVE_TOOLBAR,
+                    ModuleConfig.DEFAULT_PHONE_NATIVE_TOOLBAR,
+                )
+        }.getOrDefault(ModuleConfig.DEFAULT_PHONE_NATIVE_TOOLBAR)
+    }
+
+    fun setPhoneNativeToolbarEnabled(enabled: Boolean): Boolean {
+        val service = currentService ?: return false
+        return runCatching {
+            service.getRemotePreferences(ModuleConfig.REMOTE_PREFS_GROUP)
+                .edit()
+                .putBoolean(ModuleConfig.KEY_PHONE_NATIVE_TOOLBAR, enabled)
+                .commit()
+        }.onFailure { error ->
+            Log.w(
+                ModuleConfig.LOG_TAG,
+                "Failed to save remote preference phoneNativeToolbar=$enabled",
+                error,
+            )
+        }.getOrDefault(false)
+    }
+
     fun getScope(): List<String> {
         val service = currentService ?: return emptyList()
         return runCatching { service.scope }.getOrDefault(emptyList())

@@ -29,6 +29,7 @@ class MainActivity : Activity() {
     private lateinit var statusBadgeView: TextView
     private lateinit var frameworkDetailView: TextView
     private lateinit var enableSwitch: Switch
+    private lateinit var phoneNativeToolbarSwitch: Switch
     private lateinit var scopeDetailView: TextView
     private lateinit var requestScopeButton: Button
     private lateinit var targetsDetailView: TextView
@@ -140,6 +141,7 @@ class MainActivity : Activity() {
             setOnCheckedChangeListener { _, isChecked ->
                 if (updatingSwitch) return@setOnCheckedChangeListener
                 val saved = XposedServiceBridge.setModuleEnabled(isChecked)
+                phoneNativeToolbarSwitch.isEnabled = isChecked
                 val msg = if (saved) {
                     getString(R.string.pref_saved_toast)
                 } else {
@@ -151,6 +153,59 @@ class MainActivity : Activity() {
         toggleRow.addView(toggleLabels)
         toggleRow.addView(enableSwitch)
         toggleCard.addView(toggleRow)
+
+        val divider = View(this).apply {
+            setBackgroundColor(if (isDark) Color.parseColor("#2A2F3A") else Color.parseColor("#E5E7EB"))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(1).coerceAtLeast(1),
+            ).apply {
+                topMargin = dp(12)
+                bottomMargin = dp(12)
+            }
+        }
+        toggleCard.addView(divider)
+
+        val phoneToolbarRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val phoneToolbarLabels = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        phoneToolbarLabels.addView(
+            TextView(this).apply {
+                text = getString(R.string.phone_toolbar_toggle_title)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(primaryText)
+            },
+        )
+        phoneToolbarLabels.addView(
+            TextView(this).apply {
+                text = getString(R.string.phone_toolbar_toggle_summary)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+                setTextColor(secondaryText)
+                setPadding(0, dp(4), dp(8), 0)
+            },
+        )
+        phoneNativeToolbarSwitch = Switch(this).apply {
+            isChecked = ModuleConfig.DEFAULT_PHONE_NATIVE_TOOLBAR
+            setOnCheckedChangeListener { _, isChecked ->
+                if (updatingSwitch) return@setOnCheckedChangeListener
+                val saved = XposedServiceBridge.setPhoneNativeToolbarEnabled(isChecked)
+                val msg = if (saved) {
+                    getString(R.string.pref_saved_toast)
+                } else {
+                    getString(R.string.service_unavailable_toast)
+                }
+                Toast.makeText(this@MainActivity, msg, Toast.LENGTH_SHORT).show()
+            }
+        }
+        phoneToolbarRow.addView(phoneToolbarLabels)
+        phoneToolbarRow.addView(phoneNativeToolbarSwitch)
+        toggleCard.addView(phoneToolbarRow)
         root.addView(toggleCard)
 
         // Scope card
@@ -242,6 +297,7 @@ class MainActivity : Activity() {
                 statusBadgeView.setTextColor(Color.parseColor("#D97706"))
                 frameworkDetailView.text = getString(R.string.status_waiting_detail)
                 enableSwitch.isEnabled = false
+                phoneNativeToolbarSwitch.isEnabled = false
                 requestScopeButton.isEnabled = false
                 hotReloadButton.isEnabled = false
                 scopeDetailView.text = getString(R.string.scope_unavailable)
@@ -253,6 +309,7 @@ class MainActivity : Activity() {
                 statusBadgeView.setTextColor(Color.parseColor("#DC2626"))
                 frameworkDetailView.text = getString(R.string.status_waiting_detail)
                 enableSwitch.isEnabled = false
+                phoneNativeToolbarSwitch.isEnabled = false
                 requestScopeButton.isEnabled = false
                 hotReloadButton.isEnabled = false
                 scopeDetailView.text = getString(R.string.scope_unavailable)
@@ -271,9 +328,12 @@ class MainActivity : Activity() {
                     fw.apiVersion,
                 )
 
+                val moduleEnabled = XposedServiceBridge.isModuleEnabled()
                 enableSwitch.isEnabled = true
+                phoneNativeToolbarSwitch.isEnabled = moduleEnabled
                 updatingSwitch = true
-                enableSwitch.isChecked = XposedServiceBridge.isModuleEnabled()
+                enableSwitch.isChecked = moduleEnabled
+                phoneNativeToolbarSwitch.isChecked = XposedServiceBridge.isPhoneNativeToolbarEnabled()
                 updatingSwitch = false
 
                 val granted = XposedServiceBridge.getScope()

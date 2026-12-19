@@ -43,6 +43,7 @@ class ChromePhoneExtModule : XposedModule {
 
     private val enabled = AtomicBoolean(ModuleConfig.DEFAULT_ENABLED)
     private val minBucket = AtomicInteger(ModuleConfig.DEFAULT_MIN_BUCKET)
+    private val phoneNativeToolbarEnabled = AtomicBoolean(ModuleConfig.DEFAULT_PHONE_NATIVE_TOOLBAR)
     private val resolvedBucketResId = AtomicInteger(0)
     private val lazyResolveAttempts = AtomicInteger(0)
     private val hookInstalled = AtomicBoolean(false)
@@ -52,9 +53,26 @@ class ChromePhoneExtModule : XposedModule {
     private val dispatchedLoaders = ConcurrentHashMap<String, String>()
     private val dispatching = ThreadLocal.withInitial { false }
     private val probeState = ThreadLocal.withInitial { BucketResourceResolver.ProbeState() }
+    private val suppressBucketOverride = ThreadLocal.withInitial { false }
 
     private var hookManager: HotReloadHookManager? = null
     private var remotePrefs: SharedPreferences? = null
+    private val phoneToolbarController by lazy {
+        PhoneToolbarController(
+            isModuleEnabled = { enabled.get() },
+            isPhoneNativeEnabled = { phoneNativeToolbarEnabled.get() },
+            suppressBucketOverride = suppressBucketOverride,
+            getHookManager = { hookManager ?: createHookManager().also { hookManager = it } },
+            logInfo = { msg -> log(Log.INFO, ModuleConfig.LOG_TAG, msg) },
+            logWarn = { msg, err ->
+                if (err != null) {
+                    log(Log.WARN, ModuleConfig.LOG_TAG, msg, err)
+                } else {
+                    log(Log.WARN, ModuleConfig.LOG_TAG, msg)
+                }
+            },
+        )
+    }
     private val prefsListener = SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
         refreshPreferences(prefs, reason = "changed($key)")
     }
@@ -134,6 +152,7 @@ class ChromePhoneExtModule : XposedModule {
             dispatchedLoaders.clear()
             hookInstalled.set(false)
             lazyResolveAttempts.set(0)
+            phoneToolbarController.resetForHotReload()
             restoreHotReloadState(param.savedInstanceState)
 
             if (ModuleConfig.isMainBrowserProcess(processName)) {
@@ -163,8 +182,11 @@ class ChromePhoneExtModule : XposedModule {
     private fun dispatchPackage(packageName: String, classLoader: ClassLoader, phase: String) {
         val loaderKey = "$packageName|$processName#${System.identityHashCode(classLoader)}"
         if (dispatchedLoaders.putIfAbsent(loaderKey, phase) != null) {
-            if (phase == "packageReady" && resolvedBucketResId.get() == 0) {
-                tryResolveBucketResId(classLoader, packageName, phase)
+            if (phase == "packageReady") {
+                if (resolvedBucketResId.get() == 0) {
+                    tryResolveBucketResId(classLoader, packageName, phase)
+                }
+                phoneToolbarController.installHooks(classLoader, phase)
             }
             return
         }
@@ -180,6 +202,7 @@ class ChromePhoneExtModule : XposedModule {
             if (resolvedBucketResId.get() == 0) {
                 tryResolveBucketResId(classLoader, packageName, phase)
             }
+            phoneToolbarController.installHooks(classLoader, phase)
         } finally {
             dispatching.set(false)
         }
@@ -210,7 +233,7 @@ class ChromePhoneExtModule : XposedModule {
                 return@Hooker ModuleConfig.DEFAULT_MIN_BUCKET
             }
 
-            if (!enabled.get() || !ModuleConfig.isAppResourceNamespace(requestedResId)) {
+            if (!enabled.get() || suppressBucketOverride.get() == true || !ModuleConfig.isAppResourceNamespace(requestedResId)) {
                 return@Hooker chain.proceed()
             }
 
@@ -237,6 +260,7 @@ class ChromePhoneExtModule : XposedModule {
                 originalValue = originalInt,
                 minBucket = minBucket.get(),
                 resourcePackageMatches = packageMatches,
+                suppressOverride = suppressBucketOverride.get() == true,
             )
         }
     }
@@ -326,12 +350,21 @@ class ChromePhoneExtModule : XposedModule {
         val nextBucket = ModuleConfig.clampBucketValue(
             prefs.getInt(ModuleConfig.KEY_MIN_BUCKET, ModuleConfig.DEFAULT_MIN_BUCKET),
         )
-        enabled.set(nextEnabled)
+        val nextPhoneToolbar = prefs.getBoolean(
+            ModuleConfig.KEY_PHONE_NATIVE_TOOLBAR,
+            ModuleConfig.DEFAULT_PHONE_NATIVE_TOOLBAR,
+        )
+        val prevEnabled = enabled.getAndSet(nextEnabled)
         minBucket.set(nextBucket)
+        val prevPhoneToolbar = phoneNativeToolbarEnabled.getAndSet(nextPhoneToolbar)
+        if (reason != "initial" && (prevEnabled != nextEnabled || prevPhoneToolbar != nextPhoneToolbar)) {
+            phoneToolbarController.requestRelayoutAll()
+        }
         log(
             Log.INFO,
             ModuleConfig.LOG_TAG,
-            "Prefs synced ($reason): enabled=$nextEnabled minBucket=$nextBucket process=$processName",
+            "Prefs synced ($reason): enabled=$nextEnabled phoneNativeToolbar=$nextPhoneToolbar " +
+                "minBucket=$nextBucket process=$processName",
         )
     }
 

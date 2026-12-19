@@ -10,6 +10,8 @@
     <string name="framework_detail">框架：%1$s %2$s (%3$d) · API %4$d</string>
     <string name="toggle_title">启用平板工具栏模式（做法 A）</string>
     <string name="toggle_summary">不修改手机 DPI 与网页缩放，仅使 Chrome 的 min_screen_width_bucket 返回 2，自动加载 ToolbarTablet 与扩展菜单。切换后重启 Chrome 生效。</string>
+    <string name="phone_toolbar_toggle_title">手机原生风格工具栏</string>
+    <string name="phone_toolbar_toggle_summary">窄屏（&lt; 600dp）下隐藏平板导航与常驻扩展按钮，恢复 [⌂] [地址栏] [+] [标签页] [⋮] 布局，扩展从三点菜单打开，地址栏更宽。</string>
     <string name="pref_saved_toast">已通过 RemotePreferences 保存，重启 Chrome 后生效</string>
     <string name="service_unavailable_toast">LSPosed 服务未连接</string>
     <string name="scope_title">模块作用域</string>

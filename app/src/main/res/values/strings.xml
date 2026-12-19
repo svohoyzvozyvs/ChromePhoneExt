@@ -10,6 +10,8 @@
     <string name="framework_detail">Framework: %1$s %2$s (%3$d) · API %4$d</string>
     <string name="toggle_title">Enable Tablet Toolbar Mode (Approach A)</string>
     <string name="toggle_summary">Returns min_screen_width_bucket >= 2 for Chrome without changing phone DPI or web zoom. Restart Chrome after toggling.</string>
+    <string name="phone_toolbar_toggle_title">Phone-Native Toolbar Layout</string>
+    <string name="phone_toolbar_toggle_summary">On narrow screens (&lt; 600dp), keeps [Home] [URL] [+] [Tabs] [Menu] with maximum URL bar width. Open extensions from the 3-dot menu.</string>
     <string name="pref_saved_toast">Saved via RemotePreferences. Restart Chrome to apply.</string>
     <string name="service_unavailable_toast">LSPosed service is not connected.</string>
     <string name="scope_title">Active Module Scope</string>

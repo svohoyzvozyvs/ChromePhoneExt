@@ -63,6 +63,16 @@ class BucketOverridePolicyTest {
                 resourcePackageMatches = false,
             ),
         )
+        assertEquals(
+            1,
+            BucketOverridePolicy.resolveReturnedBucket(
+                enabled = true,
+                requestedResId = bucketResId,
+                targetResId = bucketResId,
+                originalValue = 1,
+                suppressOverride = true,
+            ),
+        )
     }
 
     @Test

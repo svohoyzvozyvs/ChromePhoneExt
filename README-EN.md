@@ -21,6 +21,7 @@ Forcing `sw >= 600dp` via per-app DPI overrides shrinks the entire Chrome UI and
 ## Features
 
 - **100% Native Phone DPI**: No system or per-app DPI overrides; toolbars, extension popups, menus, and web pages stay at native phone scale.
+- **Phone-Native Toolbar Layout (enabled by default, toggleable)**: On narrow screens (`< 600dp`), suppresses tablet-only nav/pinned-extension buttons, lowers the tablet omnibox minimum width floor to `120dp`, and restores phone adaptive button selection so the toolbar keeps the clean **`[Home] [URL] [+] [Tabs] [Menu]`** layout with maximum URL bar width (while opening extensions cleanly from the 3-dot menu and restoring the full tablet toolbar on `>= 600dp` screens).
 - **Version-Agnostic Resource Discovery**: Chrome obfuscates `resources.arsc` entry names, so the module dynamically probes `org.chromium.ui.base.DeviceFormFactor` at runtime to discover the exact `min_screen_width_bucket` integer resource ID (with a resource-name fallback for unobfuscated Chromium builds).
 - **Minimal Footprint**: Hooks only Chrome's main browser process (skipping `:sandboxed_process*` / `:privileged_process*` child processes), preserves larger buckets (`3` on `sw1200dp`), and runs hooks under `ExceptionMode.PROTECTIVE`.
 - **Modern LSPosed (libxposed API 102) Support**:
