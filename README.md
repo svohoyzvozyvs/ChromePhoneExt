@@ -22,6 +22,7 @@ Android PC 版 Chrome（桌面扩展编译版）在手机上安装后，点击�
 
 - **100% 手机原生 DPI / 零缩放**：不修改系统或单应用 DPI，工具栏、菜单、弹窗与网页均保持手机原生大小。
 - **手机原生风格工具栏（默认开启，可开关）**：在窄屏（`< 600dp`）下自动隐藏平板导航键（返回/前进/刷新）与常驻扩展按钮，并将地址栏保底宽度下调至 `120dp`，同时解除自适应快捷按钮的平板模式抑制，恢复 **`[⌂] [地址栏] [+] [标签页] [⋮]`** 纯手机原生布局（扩展程序照常从三点菜单打开，地址栏最宽）；横屏/大屏（`>= 600dp`）自动还原完整平板布局。
+- **扩展弹窗自适应缩放（默认开启，实时生效）**：窄屏（`< 600dp`）下拦截 `ExtensionActionPopupContents`，通过 Chromium 原生 `HostZoomMap`（支持自动降级至隔离世界 CSS `zoom`）自动将 `25% ~ 150%` 范围内的桌面扩展弹窗（如 Bitwarden `480px`、Ctool `800px`、Global Speed `300px`）等比缩放适配手机屏宽，关闭弹窗时自动还原缩放不污染全屏扩展页，并在软键盘收起后自动恢复弹窗高度；支持在控制界面随时切换「满宽 / 仅缩小 / 90% / 85% / 80%」档位。
 - **零硬编码、跨版本自动适配**：Chrome 会混淆 `resources.arsc` 资源名，本模块通过 `org.chromium.ui.base.DeviceFormFactor` 动态探测精确的 `min_screen_width_bucket` 资源 ID（并支持未混淆 Chromium 构建的资源名回退），更新 Chrome 版本无需修改模块。
 - **最小侵入**：仅注入 Chrome 主进程（自动跳过 `:sandboxed_process*` / `:privileged_process*` 子进程），保留大屏设备的更高 bucket 值（如 `sw1200dp` 的 `3`），且使用 `ExceptionMode.PROTECTIVE` 防护模式。
 - **支持最新 LSPosed（libxposed API 102）特性**：
@@ -92,6 +93,7 @@ app/src/main/
     │   ├── ChromePhoneExtModule.kt        # XposedModule 主入口与生命周期/热重载实现
     │   ├── BucketResourceResolver.kt      # 基于 DeviceFormFactor 的混淆资源 ID 动态探测
     │   ├── PhoneToolbarController.kt      # 窄屏 ToolbarTablet 手机原生风格布局与 + 按钮恢复
+    │   ├── ExtensionPopupScaleController.kt # 窄屏扩展弹窗自动适配屏宽缩放与键盘高度恢复
     │   ├── HotReloadHookManager.kt        # API 102 热重载 HookHandle 原地替换管理
     │   └── ModuleConfig.kt                # 配置常量与纯策略判定
     ├── service/

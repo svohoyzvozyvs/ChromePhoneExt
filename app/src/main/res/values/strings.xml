@@ -12,7 +12,13 @@
     <string name="toggle_summary">Returns min_screen_width_bucket >= 2 for Chrome without changing phone DPI or web zoom. Restart Chrome after toggling.</string>
     <string name="phone_toolbar_toggle_title">Phone-Native Toolbar Layout</string>
     <string name="phone_toolbar_toggle_summary">On narrow screens (&lt; 600dp), keeps [Home] [URL] [+] [Tabs] [Menu] with maximum URL bar width. Open extensions from the 3-dot menu.</string>
+    <string name="popup_scale_toggle_title">Auto-Scale Extension Popups</string>
+    <string name="popup_scale_toggle_summary">On narrow screens (&lt; 600dp), scales extension popups to match phone screen width and restores height after keyboard dismissal. Applies live.</string>
+    <string name="popup_scale_preset_label">Scale mode (Fit Width scales both wide &amp; narrow popups)</string>
+    <string name="popup_scale_preset_fit_width">Fit</string>
+    <string name="popup_scale_preset_shrink_only">≤100%</string>
     <string name="pref_saved_toast">Saved via RemotePreferences. Restart Chrome to apply.</string>
+    <string name="pref_saved_live_toast">Saved and synced live to Chrome (reopen extension popup).</string>
     <string name="service_unavailable_toast">LSPosed service is not connected.</string>
     <string name="scope_title">Active Module Scope</string>
     <string name="scope_unavailable">Connect to LSPosed service to inspect scope.</string>

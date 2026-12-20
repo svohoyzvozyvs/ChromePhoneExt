@@ -151,6 +151,63 @@ object XposedServiceBridge {
         }.getOrDefault(false)
     }
 
+    fun isPopupAutoScaleEnabled(): Boolean {
+        val service = currentService ?: return ModuleConfig.DEFAULT_POPUP_AUTO_SCALE
+        return runCatching {
+            service.getRemotePreferences(ModuleConfig.REMOTE_PREFS_GROUP)
+                .getBoolean(
+                    ModuleConfig.KEY_POPUP_AUTO_SCALE,
+                    ModuleConfig.DEFAULT_POPUP_AUTO_SCALE,
+                )
+        }.getOrDefault(ModuleConfig.DEFAULT_POPUP_AUTO_SCALE)
+    }
+
+    fun setPopupAutoScaleEnabled(enabled: Boolean): Boolean {
+        val service = currentService ?: return false
+        return runCatching {
+            service.getRemotePreferences(ModuleConfig.REMOTE_PREFS_GROUP)
+                .edit()
+                .putBoolean(ModuleConfig.KEY_POPUP_AUTO_SCALE, enabled)
+                .commit()
+        }.onFailure { error ->
+            Log.w(
+                ModuleConfig.LOG_TAG,
+                "Failed to save remote preference popupAutoScale=$enabled",
+                error,
+            )
+        }.getOrDefault(false)
+    }
+
+    fun getPopupMaxScalePercent(): Int {
+        val service = currentService ?: return ModuleConfig.DEFAULT_POPUP_MAX_SCALE_PERCENT
+        return runCatching {
+            ModuleConfig.clampPopupMaxScalePercent(
+                service.getRemotePreferences(ModuleConfig.REMOTE_PREFS_GROUP)
+                    .getInt(
+                        ModuleConfig.KEY_POPUP_MAX_SCALE_PERCENT,
+                        ModuleConfig.DEFAULT_POPUP_MAX_SCALE_PERCENT,
+                    ),
+            )
+        }.getOrDefault(ModuleConfig.DEFAULT_POPUP_MAX_SCALE_PERCENT)
+    }
+
+    fun setPopupMaxScalePercent(percent: Int): Boolean {
+        val service = currentService ?: return false
+        val clamped = ModuleConfig.clampPopupMaxScalePercent(percent)
+        return runCatching {
+            service.getRemotePreferences(ModuleConfig.REMOTE_PREFS_GROUP)
+                .edit()
+                .putInt(ModuleConfig.KEY_POPUP_MAX_SCALE_PERCENT, clamped)
+                .commit()
+        }.onFailure { error ->
+            Log.w(
+                ModuleConfig.LOG_TAG,
+                "Failed to save remote preference popupMaxScale=$clamped",
+                error,
+            )
+        }.getOrDefault(false)
+    }
+
     fun getScope(): List<String> {
         val service = currentService ?: return emptyList()
         return runCatching { service.scope }.getOrDefault(emptyList())

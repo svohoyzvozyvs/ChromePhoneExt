@@ -30,6 +30,9 @@ class MainActivity : Activity() {
     private lateinit var frameworkDetailView: TextView
     private lateinit var enableSwitch: Switch
     private lateinit var phoneNativeToolbarSwitch: Switch
+    private lateinit var popupAutoScaleSwitch: Switch
+    private lateinit var popupPresetLabelView: TextView
+    private val popupPresetViews = linkedMapOf<Int, TextView>()
     private lateinit var scopeDetailView: TextView
     private lateinit var requestScopeButton: Button
     private lateinit var targetsDetailView: TextView
@@ -142,6 +145,11 @@ class MainActivity : Activity() {
                 if (updatingSwitch) return@setOnCheckedChangeListener
                 val saved = XposedServiceBridge.setModuleEnabled(isChecked)
                 phoneNativeToolbarSwitch.isEnabled = isChecked
+                popupAutoScaleSwitch.isEnabled = isChecked
+                updatePopupPresetViews(
+                    selectedPercent = XposedServiceBridge.getPopupMaxScalePercent(),
+                    interactive = isChecked && popupAutoScaleSwitch.isChecked,
+                )
                 val msg = if (saved) {
                     getString(R.string.pref_saved_toast)
                 } else {
@@ -206,6 +214,117 @@ class MainActivity : Activity() {
         phoneToolbarRow.addView(phoneToolbarLabels)
         phoneToolbarRow.addView(phoneNativeToolbarSwitch)
         toggleCard.addView(phoneToolbarRow)
+
+        val divider2 = View(this).apply {
+            setBackgroundColor(if (isDark) Color.parseColor("#2A2F3A") else Color.parseColor("#E5E7EB"))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                dp(1).coerceAtLeast(1),
+            ).apply {
+                topMargin = dp(12)
+                bottomMargin = dp(12)
+            }
+        }
+        toggleCard.addView(divider2)
+
+        val popupScaleRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val popupScaleLabels = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        popupScaleLabels.addView(
+            TextView(this).apply {
+                text = getString(R.string.popup_scale_toggle_title)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(primaryText)
+            },
+        )
+        popupScaleLabels.addView(
+            TextView(this).apply {
+                text = getString(R.string.popup_scale_toggle_summary)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+                setTextColor(secondaryText)
+                setPadding(0, dp(4), dp(8), 0)
+            },
+        )
+        popupAutoScaleSwitch = Switch(this).apply {
+            isChecked = ModuleConfig.DEFAULT_POPUP_AUTO_SCALE
+            setOnCheckedChangeListener { _, isChecked ->
+                if (updatingSwitch) return@setOnCheckedChangeListener
+                val saved = XposedServiceBridge.setPopupAutoScaleEnabled(isChecked)
+                updatePopupPresetViews(
+                    selectedPercent = XposedServiceBridge.getPopupMaxScalePercent(),
+                    interactive = enableSwitch.isChecked && isChecked,
+                )
+                val msg = if (saved) {
+                    getString(R.string.pref_saved_live_toast)
+                } else {
+                    getString(R.string.service_unavailable_toast)
+                }
+                Toast.makeText(this@MainActivity, msg, Toast.LENGTH_SHORT).show()
+            }
+        }
+        popupScaleRow.addView(popupScaleLabels)
+        popupScaleRow.addView(popupAutoScaleSwitch)
+        toggleCard.addView(popupScaleRow)
+
+        popupPresetLabelView = TextView(this).apply {
+            text = getString(R.string.popup_scale_preset_label)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+            setTextColor(secondaryText)
+            setPadding(0, dp(10), 0, dp(6))
+        }
+        toggleCard.addView(popupPresetLabelView)
+
+        val presetRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        popupPresetViews.clear()
+        ModuleConfig.POPUP_SCALE_PRESETS.forEachIndexed { index, percent ->
+            val pill = TextView(this).apply {
+                text = when (percent) {
+                    ModuleConfig.POPUP_SCALE_FIT_WIDTH -> getString(R.string.popup_scale_preset_fit_width)
+                    ModuleConfig.MAX_POPUP_SCALE_PERCENT -> getString(R.string.popup_scale_preset_shrink_only)
+                    else -> "$percent%"
+                }
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+                gravity = Gravity.CENTER
+                setPadding(dp(6), dp(6), dp(6), dp(6))
+                layoutParams = LinearLayout.LayoutParams(
+                    0,
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    1f,
+                ).apply {
+                    if (index > 0) leftMargin = dp(6)
+                }
+                setOnClickListener {
+                    if (!isEnabled) return@setOnClickListener
+                    val saved = XposedServiceBridge.setPopupMaxScalePercent(percent)
+                    updatePopupPresetViews(
+                        selectedPercent = percent,
+                        interactive = enableSwitch.isChecked && popupAutoScaleSwitch.isChecked,
+                    )
+                    val msg = if (saved) {
+                        getString(R.string.pref_saved_live_toast)
+                    } else {
+                        getString(R.string.service_unavailable_toast)
+                    }
+                    Toast.makeText(this@MainActivity, msg, Toast.LENGTH_SHORT).show()
+                }
+            }
+            popupPresetViews[percent] = pill
+            presetRow.addView(pill)
+        }
+        toggleCard.addView(presetRow)
+        updatePopupPresetViews(
+            selectedPercent = ModuleConfig.DEFAULT_POPUP_MAX_SCALE_PERCENT,
+            interactive = false,
+        )
         root.addView(toggleCard)
 
         // Scope card
@@ -298,6 +417,8 @@ class MainActivity : Activity() {
                 frameworkDetailView.text = getString(R.string.status_waiting_detail)
                 enableSwitch.isEnabled = false
                 phoneNativeToolbarSwitch.isEnabled = false
+                popupAutoScaleSwitch.isEnabled = false
+                updatePopupPresetViews(ModuleConfig.DEFAULT_POPUP_MAX_SCALE_PERCENT, interactive = false)
                 requestScopeButton.isEnabled = false
                 hotReloadButton.isEnabled = false
                 scopeDetailView.text = getString(R.string.scope_unavailable)
@@ -310,6 +431,8 @@ class MainActivity : Activity() {
                 frameworkDetailView.text = getString(R.string.status_waiting_detail)
                 enableSwitch.isEnabled = false
                 phoneNativeToolbarSwitch.isEnabled = false
+                popupAutoScaleSwitch.isEnabled = false
+                updatePopupPresetViews(ModuleConfig.DEFAULT_POPUP_MAX_SCALE_PERCENT, interactive = false)
                 requestScopeButton.isEnabled = false
                 hotReloadButton.isEnabled = false
                 scopeDetailView.text = getString(R.string.scope_unavailable)
@@ -329,12 +452,20 @@ class MainActivity : Activity() {
                 )
 
                 val moduleEnabled = XposedServiceBridge.isModuleEnabled()
+                val popupAutoScale = XposedServiceBridge.isPopupAutoScaleEnabled()
+                val popupMaxScale = XposedServiceBridge.getPopupMaxScalePercent()
                 enableSwitch.isEnabled = true
                 phoneNativeToolbarSwitch.isEnabled = moduleEnabled
+                popupAutoScaleSwitch.isEnabled = moduleEnabled
                 updatingSwitch = true
                 enableSwitch.isChecked = moduleEnabled
                 phoneNativeToolbarSwitch.isChecked = XposedServiceBridge.isPhoneNativeToolbarEnabled()
+                popupAutoScaleSwitch.isChecked = popupAutoScale
                 updatingSwitch = false
+                updatePopupPresetViews(
+                    selectedPercent = popupMaxScale,
+                    interactive = moduleEnabled && popupAutoScale,
+                )
 
                 val granted = XposedServiceBridge.getScope()
                 val installedChrome = installedChromePackages()
@@ -428,6 +559,27 @@ class MainActivity : Activity() {
                 LinearLayout.LayoutParams.WRAP_CONTENT,
             ).apply {
                 bottomMargin = dp(12)
+            }
+        }
+    }
+
+    private fun updatePopupPresetViews(selectedPercent: Int, interactive: Boolean) {
+        val isDark = isNightMode()
+        val selectedBg = Color.parseColor("#2563EB")
+        val unselectedBg = if (isDark) Color.parseColor("#262B36") else Color.parseColor("#EEF1F6")
+        val selectedText = Color.WHITE
+        val unselectedText = if (isDark) Color.parseColor("#D4DAE6") else Color.parseColor("#374151")
+        popupPresetLabelView.alpha = if (interactive) 1f else 0.45f
+
+        popupPresetViews.forEach { (percent, view) ->
+            val selected = percent == selectedPercent
+            view.isEnabled = interactive
+            view.alpha = if (interactive) 1f else 0.45f
+            view.setTypeface(null, if (selected) Typeface.BOLD else Typeface.NORMAL)
+            view.setTextColor(if (selected) selectedText else unselectedText)
+            view.background = GradientDrawable().apply {
+                setColor(if (selected) selectedBg else unselectedBg)
+                cornerRadius = dp(8).toFloat()
             }
         }
     }

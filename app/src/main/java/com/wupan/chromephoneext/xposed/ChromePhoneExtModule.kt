@@ -44,6 +44,8 @@ class ChromePhoneExtModule : XposedModule {
     private val enabled = AtomicBoolean(ModuleConfig.DEFAULT_ENABLED)
     private val minBucket = AtomicInteger(ModuleConfig.DEFAULT_MIN_BUCKET)
     private val phoneNativeToolbarEnabled = AtomicBoolean(ModuleConfig.DEFAULT_PHONE_NATIVE_TOOLBAR)
+    private val popupAutoScaleEnabled = AtomicBoolean(ModuleConfig.DEFAULT_POPUP_AUTO_SCALE)
+    private val popupMaxScalePercent = AtomicInteger(ModuleConfig.DEFAULT_POPUP_MAX_SCALE_PERCENT)
     private val resolvedBucketResId = AtomicInteger(0)
     private val lazyResolveAttempts = AtomicInteger(0)
     private val hookInstalled = AtomicBoolean(false)
@@ -62,6 +64,22 @@ class ChromePhoneExtModule : XposedModule {
             isModuleEnabled = { enabled.get() },
             isPhoneNativeEnabled = { phoneNativeToolbarEnabled.get() },
             suppressBucketOverride = suppressBucketOverride,
+            getHookManager = { hookManager ?: createHookManager().also { hookManager = it } },
+            logInfo = { msg -> log(Log.INFO, ModuleConfig.LOG_TAG, msg) },
+            logWarn = { msg, err ->
+                if (err != null) {
+                    log(Log.WARN, ModuleConfig.LOG_TAG, msg, err)
+                } else {
+                    log(Log.WARN, ModuleConfig.LOG_TAG, msg)
+                }
+            },
+        )
+    }
+    private val extensionPopupScaleController by lazy {
+        ExtensionPopupScaleController(
+            isModuleEnabled = { enabled.get() },
+            isPopupAutoScaleEnabled = { popupAutoScaleEnabled.get() },
+            getPopupMaxScalePercent = { popupMaxScalePercent.get() },
             getHookManager = { hookManager ?: createHookManager().also { hookManager = it } },
             logInfo = { msg -> log(Log.INFO, ModuleConfig.LOG_TAG, msg) },
             logWarn = { msg, err ->
@@ -153,6 +171,7 @@ class ChromePhoneExtModule : XposedModule {
             hookInstalled.set(false)
             lazyResolveAttempts.set(0)
             phoneToolbarController.resetForHotReload()
+            extensionPopupScaleController.resetForHotReload()
             restoreHotReloadState(param.savedInstanceState)
 
             if (ModuleConfig.isMainBrowserProcess(processName)) {
@@ -187,6 +206,7 @@ class ChromePhoneExtModule : XposedModule {
                     tryResolveBucketResId(classLoader, packageName, phase)
                 }
                 phoneToolbarController.installHooks(classLoader, phase)
+                extensionPopupScaleController.installHooks(classLoader, phase)
             }
             return
         }
@@ -203,6 +223,7 @@ class ChromePhoneExtModule : XposedModule {
                 tryResolveBucketResId(classLoader, packageName, phase)
             }
             phoneToolbarController.installHooks(classLoader, phase)
+            extensionPopupScaleController.installHooks(classLoader, phase)
         } finally {
             dispatching.set(false)
         }
@@ -354,16 +375,34 @@ class ChromePhoneExtModule : XposedModule {
             ModuleConfig.KEY_PHONE_NATIVE_TOOLBAR,
             ModuleConfig.DEFAULT_PHONE_NATIVE_TOOLBAR,
         )
+        val nextPopupAutoScale = prefs.getBoolean(
+            ModuleConfig.KEY_POPUP_AUTO_SCALE,
+            ModuleConfig.DEFAULT_POPUP_AUTO_SCALE,
+        )
+        val nextPopupMaxScale = ModuleConfig.clampPopupMaxScalePercent(
+            prefs.getInt(
+                ModuleConfig.KEY_POPUP_MAX_SCALE_PERCENT,
+                ModuleConfig.DEFAULT_POPUP_MAX_SCALE_PERCENT,
+            ),
+        )
         val prevEnabled = enabled.getAndSet(nextEnabled)
         minBucket.set(nextBucket)
         val prevPhoneToolbar = phoneNativeToolbarEnabled.getAndSet(nextPhoneToolbar)
+        popupAutoScaleEnabled.set(nextPopupAutoScale)
+        popupMaxScalePercent.set(nextPopupMaxScale)
         if (reason != "initial" && (prevEnabled != nextEnabled || prevPhoneToolbar != nextPhoneToolbar)) {
             phoneToolbarController.requestRelayoutAll()
+        }
+        val popupScaleDesc = if (nextPopupMaxScale == ModuleConfig.POPUP_SCALE_FIT_WIDTH) {
+            "fit-width"
+        } else {
+            "$nextPopupMaxScale%"
         }
         log(
             Log.INFO,
             ModuleConfig.LOG_TAG,
             "Prefs synced ($reason): enabled=$nextEnabled phoneNativeToolbar=$nextPhoneToolbar " +
+                "popupAutoScale=$nextPopupAutoScale popupScaleMode=$popupScaleDesc " +
                 "minBucket=$nextBucket process=$processName",
         )
     }
